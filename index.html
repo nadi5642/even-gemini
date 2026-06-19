@@ -1,0 +1,74 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Even G2 x Gemini API (安全版)</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; text-align: center; }
+        button { padding: 10px 20px; font-size: 16px; margin: 10px; }
+        input { padding: 8px; width: 80%; max-width: 400px; margin-bottom: 15px; font-size: 14px; }
+        #output { margin-top: 20px; font-weight: bold; color: #333; }
+    </style>
+</head>
+<body>
+
+    <h2>Even G2 - Gemini Assistant</h2>
+    
+    <!-- 画面上でAPIキーを入力させる -->
+    <div>
+        <input type="password" id="apiKeyInput" placeholder="ここにGeminiのAPIキーを入力してください">
+    </div>
+    
+    <button onclick="askGemini()">Geminiに質問する</button>
+    <div id="output">ステータス: 待機中</div>
+
+    <script>
+        async function askGemini() {
+            const outputDiv = document.getElementById("output");
+            
+            // 入力欄からAPIキーを取得
+            const apiKey = document.getElementById("apiKeyInput").value.trim();
+            
+            if (!apiKey) {
+                outputDiv.innerText = "エラー: APIキーを入力してください。";
+                return;
+            }
+
+            outputDiv.innerText = "Geminiに問い合わせ中...";
+            const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+            const promptText = "スマートグラス「Even G2」の画面に表示する、今日のやる気を出す短い名言を1つ教えて。";
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+                });
+
+                const data = await response.json();
+                const replyText = data.candidates[0].content.parts[0].text;
+                
+                outputDiv.innerText = "回答取得成功。Even G2に送信します...";
+                sendToEvenGlasses(replyText);
+
+            } catch (error) {
+                console.error("Error:", error);
+                outputDiv.innerText = "エラーが発生しました。APIキーが正しいか確認してください。";
+            }
+        }
+
+        function sendToEvenGlasses(text) {
+            if (window.even && typeof window.even.sendText === "function") {
+                window.even.sendText(text);
+                document.getElementById("output").innerText = "Even G2に表示完了！";
+            } else if (window.webkit && window.webkit.messageHandlers) {
+                window.webkit.messageHandlers.evenBridge.postMessage({ action: "displayText", data: text });
+                document.getElementById("output").innerText = "Even G2に表示完了(iOS)！";
+            } else {
+                console.log("Even G2未検出。表示内容:\n", text);
+                document.getElementById("output").innerText = `[シミュレート] メガネ表示:\n ${text}`;
+            }
+        }
+    </script>
+</body>
+</html>
